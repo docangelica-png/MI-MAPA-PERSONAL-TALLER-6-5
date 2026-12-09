@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taller 6.5 · Interactividad Cinco – Mi Mapa Personal</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+  :root {
+    --sky-top: #e8f5fd;
+    --sea-light: #bfe3fa;
+    --sea-mid: #7ec2f2;
+    --sea-bright: #459be0;
+    --sea-deep: #1b5c99;
+    --navy-ink: #12365c;
+    --gold-bright: #f2b84b;
+    --gold-deep: #c9861d;
+    --gold-soft: #fff6e0;
+    --coral-warm: #d95d48;
+    --wine-rich: #6e1c34;
+    --card-bg: rgba(255, 255, 255, 0.94);
+    --line-blue: #90c5ec;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--navy-ink);
+    min-height: 100vh;
+    background: linear-gradient(180deg, #dff1fc 0%, #a9d8f8 30%, #6cb6ec 68%, #3c8fd4 100%);
+    position: relative;
+    overflow-x: hidden;
+    padding: 24px 16px 64px;
+  }
+
+  /* Fondo marino animado con visos azules luminosos */
+  .ocean-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .sun-rays {
+    position: absolute;
+    top: -15%;
+    left: -10%;
+    width: 120%;
+    height: 75%;
+    background:
+      radial-gradient(ellipse at 25% 15%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 55%),
+      radial-gradient(ellipse at 75% 20%, rgba(224, 244, 255, 0.65) 0%, rgba(224, 244, 255, 0) 50%);
+    animation: shimmerWater 9s ease-in-out infinite alternate;
+  }
+
+  .water-caustics {
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 20% 40%, rgba(255,255,255,0.22) 0%, transparent 28%),
+      radial-gradient(circle at 78% 55%, rgba(255,255,255,0.20) 0%, transparent 32%),
+      radial-gradient(circle at 48% 78%, rgba(191,227,250,0.30) 0%, transparent 35%);
+    animation: driftCaustics 12s ease-in-out infinite alternate;
+  }
+
+  .wave-layer {
+    position: absolute;
+    left: -5%;
+    width: 110%;
+    bottom: 0;
+    height: 240px;
+    opacity: 0.65;
+  }
+
+  .wave-1 {
+    animation: waveMove 11s ease-in-out infinite alternate;
+  }
+
+  .wave-2 {
+    bottom: -12px;
+    opacity: 0.5;
+    animation: waveMoveReverse 15s ease-in-out infinite alternate;
+  }
+
+  @keyframes shimmerWater {
+    0% { transform: scale(1) translateY(0px); opacity: 0.85; }
+    100% { transform: scale(1.06) translateY(12px); opacity: 1; }
+  }
+
+  @keyframes driftCaustics {
+    0% { transform: translateX(-18px) translateY(0px); }
+    100% { transform: translateX(18px) translateY(-14px); }
+  }
+
+  @keyframes waveMove {
+    0% { transform: translateX(-2%); }
+    100% { transform: translateX(2%); }
+  }
+
+  @keyframes waveMoveReverse {
+    0% { transform: translateX(2.5%); }
+    100% { transform: translateX(-2.5%); }
+  }
+
+  /* Destellos dorados flotantes */
+  .sparkle {
+    position: fixed;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff8dc 0%, #f2b84b 70%, transparent 100%);
+    pointer-events: none;
+    z-index: 1;
+    animation: floatSparkle 7s ease-in-out infinite;
+  }
+
+  @keyframes floatSparkle {
+    0%, 100% { transform: translateY(0) scale(0.85); opacity: 0.35; }
+    50% { transform: translateY(-22px) scale(1.25); opacity: 0.9; }
+  }
+
+  /* Contenedor Principal */
+  .container {
+    position: relative;
+    z-index: 2;
+    max-width: 840px;
+    margin: 0 auto;
+    background: var(--card-bg);
+    border: 2.5px solid var(--gold-bright);
+    border-radius: 26px;
+    box-shadow: 0 22px 55px rgba(18, 54, 92, 0.22), 0 0 0 6px rgba(255, 255, 255, 0.45);
+    padding: 32px 32px 36px;
+    backdrop-filter: blur(8px);
+  }
+
+  /* Barra superior de herramientas */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1.5px solid #d9ecfa;
+  }
+
+  .badge-chapter {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: linear-gradient(135deg, #e7f4fd, #cde8fb);
+    color: var(--sea-deep);
+    border: 1.5px solid #8cc7f2;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-tool {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 15px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease;
+  }
+
+  .btn-tool:hover {
+    transform: translateY(-1.5px);
+  }
+
+  .btn-voice {
+    background: linear-gradient(135deg, #2776bd, #1a5691);
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(27, 92, 153, 0.28);
+  }
+
+  .btn-voice.speaking {
+    background: linear-gradient(135deg, var(--coral-warm), #b83f2c);
+    animation: pulseBtn 1.3s infinite;
+  }
+
+  .btn-pdf {
+    background: linear-gradient(135deg, #f5c35b, #d89222);
+    color: #3d2400;
+    box-shadow: 0 4px 12px rgba(201, 134, 29, 0.28);
+  }
+
+  .btn-clear {
+    background: #eef7fd;
+    color: var(--sea-deep);
+    border: 1px solid #b5dcf7;
+  }
+
+  @keyframes pulseBtn {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(217, 93, 72, 0.45); }
+    50% { box-shadow: 0 0 0 8px rgba(217, 93, 72, 0); }
+  }
+
+  /* Cabecera con Brújula Animada */
+  .header-grid {
+    display: grid;
+    grid-template-columns: 145px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .compass-wrapper {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .compass-svg {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 8px 14px rgba(18, 54, 92, 0.2));
+    transition: transform 0.3s ease;
+  }
+
+  .compass-wrapper:hover .compass-svg {
+    transform: scale(1.04);
+  }
+
+  .compass-needle {
+    transform-origin: 70px 70px;
+    transition: transform 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: gentleIdleNeedle 4.5s ease-in-out infinite;
+  }
+
+  @keyframes gentleIdleNeedle {
+    0%, 100% { rotate: -6deg; }
+    50% { rotate: 8deg; }
+  }
+
+  .header-text {
+    text-align: center;
+  }
+
+  .eyebrow-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--sea-deep);
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+
+  .eyebrow-line {
+    height: 2px;
+    width: 44px;
+    background: linear-gradient(90deg, transparent, var(--gold-bright), transparent);
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4.3vw, 2.75rem);
+    font-weight: 700;
+    font-style: italic;
+    color: var(--sea-deep);
+    line-height: 1.12;
+    margin-bottom: 8px;
+    text-shadow: 0 2px 0 rgba(255,255,255,0.8);
+  }
+
+  .subtitle {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.06rem;
+    color: #295985;
+    line-height: 1.45;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* Barra de progreso del mapa */
+  .progress-box {
+    background: linear-gradient(90deg, #ebf6fe, #f7fbff);
+    border: 1.5px solid #bfe0f7;
+    border-radius: 14px;
+    padding: 10px 16px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .progress-label {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--sea-deep);
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 10px;
+    background: #d3eafb;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #3a96df, #1d64a6, var(--gold-bright));
+    border-radius: 999px;
+    transition: width 0.5s ease;
+  }
+
+  /* Bloques de las 4 preguntas */
+  .questions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 26px;
+  }
+
+  .question-card {
+    background: #ffffff;
+    border: 2px solid #96c9ef;
+    border-radius: 18px;
+    padding: 16px 18px;
+    box-shadow: 0 6px 16px rgba(27, 92, 153, 0.07);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+  }
+
+  .question-card:focus-within {
+    border-color: var(--gold-bright);
+    box-shadow: 0 8px 22px rgba(201, 134, 29, 0.16);
+    transform: translateY(-1px);
+  }
+
+  .question-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .question-title-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .medal-num {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffe299, #d9911e);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(201, 134, 29, 0.35);
+    border: 1.5px solid #fff5d6;
+  }
+
+  .question-label {
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: var(--navy-ink);
+    line-height: 1.3;
+  }
+
+  .btn-mini-voice {
+    background: #eef7fe;
+    border: 1px solid #b5dcf7;
+    color: var(--sea-deep);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+
+  .btn-mini-voice:hover {
+    background: #d5ecfc;
+    transform: scale(1.08);
+  }
+
+  textarea.answer-input {
+    width: 100%;
+    min-height: 68px;
+    border: 1.5px solid #cbe4f8;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-family: inherit;
+    font-size: 0.97rem;
+    color: var(--navy-ink);
+    background: #f9fcff;
+    resize: vertical;
+    line-height: 1.5;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  textarea.answer-input:focus {
+    outline: none;
+    border-color: var(--sea-bright);
+    background: #ffffff;
+  }
+
+  /* Sección inferior: Cuaderno con esfero y experiencias */
+  .notebook-section {
+    background: linear-gradient(180deg, #f3f9fe 0%, #e6f3fc 100%);
+    border: 2px solid var(--gold-bright);
+    border-radius: 20px;
+    padding: 20px 22px;
+    display: grid;
+    grid-template-columns: 155px 1fr;
+    gap: 20px;
+    align-items: center;
+    margin-bottom: 22px;
+  }
+
+  .notebook-art {
+    position: relative;
+    width: 150px;
+    height: 165px;
+    margin: 0 auto;
+  }
+
+  .pen-animated {
+    transform-origin: 112px 118px;
+    animation: penIdleWrite 3.2s ease-in-out infinite;
+  }
+
+  .notebook-section.writing .pen-animated {
+    animation: penFastWrite 0.42s ease-in-out infinite;
+  }
+
+  @keyframes penIdleWrite {
+    0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+    35% { transform: translate(-5px, -3px) rotate(-4deg); }
+    70% { transform: translate(3px, -5px) rotate(3deg); }
+  }
+
+  @keyframes penFastWrite {
+    0%, 100% { transform: translate(-4px, -2px) rotate(-6deg); }
+    50% { transform: translate(5px, -6px) rotate(5deg); }
+  }
+
+  .notebook-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.24rem;
+    font-weight: 700;
+    color: var(--sea-deep);
+    margin-bottom: 10px;
+  }
+
+  .chips-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .exp-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1.5px solid #8ec6ef;
+    background: #ffffff;
+    color: var(--sea-deep);
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+  }
+
+  .exp-chip:hover {
+    border-color: var(--sea-bright);
+    background: #eef7fe;
+  }
+
+  .exp-chip.active {
+    background: linear-gradient(135deg, #2776bd, #1a5691);
+    color: #ffffff;
+    border-color: #1a5691;
+    box-shadow: 0 3px 10px rgba(27, 92, 153, 0.25);
+  }
+
+  .lined-notes {
+    width: 100%;
+    min-height: 98px;
+    border: 1.5px solid #a9d5f5;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 0.96rem;
+    color: var(--navy-ink);
+    line-height: 30px;
+    background-color: #ffffff;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 29px,
+      #cbe4f8 30px
+    );
+    resize: vertical;
+  }
+
+  .lined-notes:focus {
+    outline: none;
+    border-color: var(--gold-bright);
+  }
+
+  /* Frase de cierre */
+  .closing-banner {
+    text-align: center;
+    padding-top: 8px;
+  }
+
+  .closing-quote {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 1.18rem;
+    color: var(--sea-deep);
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .save-indicator {
+    display: block;
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: #3d75a8;
+  }
+
+  @media (max-width: 680px) {
+    .container { padding: 20px 16px 28px; }
+    .header-grid, .notebook-section {
+      grid-template-columns: 1fr;
+      text-align: center;
+    }
+    .chips-group { justify-content: center; }
+  }
+
+  @media print {
+    body {
+      background: #ffffff !important;
+      padding: 0;
+    }
+    .ocean-backdrop, .sparkle, .toolbar, .btn-mini-voice, .save-indicator {
+      display: none !important;
+    }
+    .container {
+      box-shadow: none;
+      border: 2px solid #c9861d;
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Fondo marino luminoso en tonos azules -->
+  <div class="ocean-backdrop" aria-hidden="true">
+    <div class="sun-rays"></div>
+    <div class="water-caustics"></div>
+    <svg class="wave-layer wave-1" viewBox="0 0 1440 240" preserveAspectRatio="none">
+      <path fill="#7ec2f2" fill-opacity="0.45" d="M0,120 C240,180 480,60 720,120 C960,180 1200,70 1440,120 L1440,240 L0,240 Z"></path>
+    </svg>
+    <svg class="wave-layer wave-2" viewBox="0 0 1440 240" preserveAspectRatio="none">
+      <path fill="#3a92d8" fill-opacity="0.42" d="M0,145 C300,85 560,195 860,135 C1120,85 1300,165 1440,130 L1440,240 L0,240 Z"></path>
+    </svg>
+  </div>
+
+  <!-- Destellos dorados -->
+  <div class="sparkle" style="top:14%; left:10%; animation-delay:0s;"></div>
+  <div class="sparkle" style="top:28%; right:12%; animation-delay:1.8s;"></div>
+  <div class="sparkle" style="top:64%; left:8%; animation-delay:3.1s;"></div>
+  <div class="sparkle" style="top:78%; right:14%; animation-delay:2.2s;"></div>
+
+  <main class="container">
+    <!-- Barra de acciones -->
+    <div class="toolbar">
+      <span class="badge-chapter">✦ Taller 6.5 · Huellas de nuestra historia</span>
+      <div class="toolbar-actions">
+        <button type="button" class="btn-tool btn-voice" id="btnReadAll" onclick="toggleReadAll()">
+          🔊 Escuchar guía
+        </button>
+        <button type="button" class="btn-tool btn-pdf" onclick="window.print()">
+          📄 Guardar PDF
+        </button>
+        <button type="button" class="btn-tool btn-clear" onclick="clearMap()">
+          ↺ Reiniciar
+        </button>
+      </div>
+    </div>
+
+    <!-- Cabecera con Brújula Interactiva -->
+    <header class="header-grid">
+      <div class="compass-wrapper" onclick="spinCompass()" title="Haz clic para girar la brújula">
+        <svg class="compass-svg" viewBox="0 0 140 140">
+          <defs>
+            <radialGradient id="goldRim" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#fff0bd"/>
+              <stop offset="55%" stop-color="#e5a632"/>
+              <stop offset="100%" stop-color="#a86b0d"/>
+            </radialGradient>
+            <radialGradient id="dialFace" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="75%" stop-color="#eaf5fd"/>
+              <stop offset="100%" stop-color="#cbe5f8"/>
+            </radialGradient>
+          </defs>
+          <!-- Anillo superior -->
+          <circle cx="70" cy="11" r="7" fill="none" stroke="url(#goldRim)" stroke-width="3.5"/>
+          <!-- Caja dorada -->
+          <circle cx="70" cy="73" r="56" fill="url(#goldRim)"/>
+          <circle cx="70" cy="73" r="47" fill="url(#dialFace)" stroke="#c9861d" stroke-width="1.5"/>
+          <!-- Puntos cardinales -->
+          <text x="70" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#1b5c99">N</text>
+          <text x="70" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#1b5c99">S</text>
+          <text x="108" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#1b5c99">E</text>
+          <text x="32" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#1b5c99">O</text>
+          <!-- Estrella interior -->
+          <polygon points="70,43 75,68 100,73 75,78 70,103 65,78 40,73 65,68" fill="#bfe0f7" opacity="0.75"/>
+          <!-- Aguja animada -->
+          <g class="compass-needle" id="compassNeedle">
+            <polygon points="70,34 76,73 70,79 64,73" fill="#d95d48"/>
+            <polygon points="70,112 76,73 70,67 64,73" fill="#1b5c99"/>
+            <circle cx="70" cy="73" r="5.5" fill="url(#goldRim)" stroke="#12365c" stroke-width="1"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="header-text">
+        <div class="eyebrow-title">
+          <span class="eyebrow-line"></span>
+          <span>Interactividad Cinco</span>
+          <span class="eyebrow-line"></span>
+        </div>
+        <h1>Mi Mapa Personal</h1>
+        <p class="subtitle">Explorar mi historia, comprender su impacto y elegir hoy lo que me cuida y me impulsa.</p>
+      </div>
+    </header>
+
+    <!-- Progreso -->
+    <div class="progress-box">
+      <span class="progress-label" id="progressText">Rumbo explorado: 0 de 4</span>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <!-- Las 4 Preguntas -->
+    <section class="questions-list">
+      <article class="question-card">
+        <div class="question-header">
+          <div class="question-title-group">
+            <span class="medal-num">1</span>
+            <label class="question-label" for="q1">¿Qué experiencia de mi historia quisiera comprender mejor?</label>
+          </div>
+          <button type="button" class="btn-mini-voice" onclick="speakText('Pregunta uno. ¿Qué experiencia de mi historia quisiera comprender mejor?')" title="Escuchar pregunta">🔊</button>
+        </div>
+        <textarea id="q1" class="answer-input" placeholder="Escribe aquí tu reflexión con calma..." oninput="handleInput(1)"></textarea>
+      </article>
+
+      <article class="question-card">
+        <div class="question-header">
+          <div class="question-title-group">
+            <span class="medal-num">2</span>
+            <label class="question-label" for="q2">¿Cómo ha influido en mis relaciones o decisiones?</label>
+          </div>
+          <button type="button" class="btn-mini-voice" onclick="speakText('Pregunta dos. ¿Cómo ha influido en mis relaciones o decisiones?')" title="Escuchar pregunta">🔊</button>
+        </div>
+        <textarea id="q2" class="answer-input" placeholder="Observa cómo se refleja en tu presente..." oninput="handleInput(2)"></textarea>
+      </article>
+
+      <article class="question-card">
+        <div class="question-header">
+          <div class="question-title-group">
+            <span class="medal-num">3</span>
+            <label class="question-label" for="q3">¿Qué necesito hoy para cuidarme mejor?</label>
+          </div>
+          <button type="button" class="btn-mini-voice" onclick="speakText('Pregunta tres. ¿Qué necesito hoy para cuidarme mejor?')" title="Escuchar pregunta">🔊</button>
+        </div>
+        <textarea id="q3" class="answer-input" placeholder="Reconoce lo que te brinda bienestar y contención..." oninput="handleInput(3)"></textarea>
+      </article>
+
+      <article class="question-card">
+        <div class="question-header">
+          <div class="question-title-group">
+            <span class="medal-num">4</span>
+            <label class="question-label" for="q4">¿Qué puedo comenzar a hacer de manera diferente?</label>
+          </div>
+          <button type="button" class="btn-mini-voice" onclick="speakText('Pregunta cuatro. ¿Qué puedo comenzar a hacer de manera diferente?')" title="Escuchar pregunta">🔊</button>
+        </div>
+        <textarea id="q4" class="answer-input" placeholder="Elige un primer paso consciente para ti..." oninput="handleInput(4)"></textarea>
+      </article>
+    </section>
+
+    <!-- Sección del cuaderno y experiencias a explorar (sin la frase "Espacio para escribir...") -->
+    <section class="notebook-section" id="notebookSection">
+      <div class="notebook-art" aria-hidden="true">
+        <svg viewBox="0 0 150 165" width="150" height="165">
+          <!-- Libreta -->
+          <rect x="24" y="22" width="96" height="122" rx="10" fill="#d9911e" stroke="#9e6308" stroke-width="2"/>
+          <rect x="30" y="26" width="86" height="114" rx="7" fill="#fffdf8"/>
+          <!-- Espiral -->
+          <g fill="#1b5c99">
+            <rect x="18" y="34" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="50" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="66" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="82" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="98" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="114" width="14" height="5" rx="2.5"/>
+            <rect x="18" y="130" width="14" height="5" rx="2.5"/>
+          </g>
+          <!-- Corazón en la hoja -->
+          <path d="M88,48 C88,42 96,42 96,48 C96,42 104,42 104,48 C104,55 96,60 96,60 C96,60 88,55 88,48 Z" fill="none" stroke="#d95d48" stroke-width="2"/>
+          <!-- Casillas de verificación en la hoja -->
+          <rect x="40" y="46" width="11" height="11" rx="2" fill="none" stroke="#1b5c99" stroke-width="1.6"/>
+          <polyline points="42,51 45,55 52,45" fill="none" stroke="#d95d48" stroke-width="2"/>
+          <rect x="40" y="68" width="11" height="11" rx="2" fill="none" stroke="#1b5c99" stroke-width="1.6"/>
+          <polyline points="42,73 45,77 52,67" fill="none" stroke="#d95d48" stroke-width="2"/>
+          <rect x="40" y="90" width="11" height="11" rx="2" fill="none" stroke="#1b5c99" stroke-width="1.6"/>
+          <polyline points="42,95 45,99 52,89" fill="none" stroke="#d95d48" stroke-width="2"/>
+          <!-- Esfero animado -->
+          <g class="pen-animated">
+            <polygon points="82,116 88,104 94,110" fill="#12365c"/>
+            <rect x="88" y="54" width="9" height="54" rx="3" transform="rotate(35 88 104)" fill="#f2b84b" stroke="#9e6308" stroke-width="1.5"/>
+            <rect x="115" y="63" width="9" height="12" rx="2" transform="rotate(35 88 104)" fill="#1b5c99"/>
+          </g>
+        </svg>
+      </div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+          <h2 class="notebook-title" style="margin-bottom:0;">Señala las experiencias que deseas explorar:</h2>
+          <button type="button" class="btn-mini-voice" onclick="speakText('Señala las experiencias que deseas explorar.')" title="Escuchar sección">🔊</button>
+        </div>
+
+        <div class="chips-group" id="chipsGroup">
+          <button type="button" class="exp-chip" data-exp="Abandono" onclick="toggleChip(this)">✓ Abandono</button>
+          <button type="button" class="exp-chip" data-exp="Culpabilidad" onclick="toggleChip(this)">✓ Culpabilidad</button>
+          <button type="button" class="exp-chip" data-exp="Traición" onclick="toggleChip(this)">✓ Traición</button>
+          <button type="button" class="exp-chip" data-exp="Negligencia" onclick="toggleChip(this)">✓ Negligencia</button>
+          <button type="button" class="exp-chip" data-exp="Autoexigencia" onclick="toggleChip(this)">✓ Autoexigencia</button>
+          <button type="button" class="exp-chip" data-exp="Miedo al rechazo" onclick="toggleChip(this)">✓ Miedo al rechazo</button>
+        </div>
+
+        <textarea id="notesLines" class="lined-notes" placeholder="Anota aquí tus reflexiones o experiencias personales..." oninput="handleNotebookWrite()"></textarea>
+      </div>
+    </section>
+
+    <!-- Cierre -->
+    <footer class="closing-banner">
+      <div class="closing-quote">
+        <span class="eyebrow-line"></span>
+        <span>Conocer mi historia me da claridad para elegir nuevas posibilidades.</span>
+        <span class="eyebrow-line"></span>
+      </div>
+      <span class="save-indicator" id="saveStatus">Tus respuestas se guardan automáticamente en este navegador.</span>
+    </footer>
+  </main>
+
+<script>
+  const STORAGE_KEY = 'taller_6_5_mapa_personal_v2';
+  let compassAngle = 0;
+  let writeTimer = null;
+  let preferredVoice = null;
+
+  // Selección de voz femenina dulce latina / colombiana disponible en el navegador
+  function loadSweetLatinaVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+
+    const priorities = [
+      v => /es-CO/i.test(v.lang) && /(salome|ximena|paola|camila|female|mujer|natural|google|microsoft)/i.test(v.name),
+      v => /es-CO/i.test(v.lang),
+      v => /es-(MX|AR|CL|PE|VE|419|US)/i.test(v.lang) && /(dalia|paulina|sabina|paloma|elena|camila|sofia|valentina|lucia|laura|monica|helena|natural|neural)/i.test(v.name),
+      v => /es-(MX|AR|CL|PE|VE|419|US)/i.test(v.lang) && !/(jorge|raul|pablo|diego|carlos|alonso|male|hombre)/i.test(v.name),
+      v => /^es/i.test(v.lang) && !/(jorge|raul|pablo|diego|carlos|male|hombre)/i.test(v.name),
+      v => /^es/i.test(v.lang)
+    ];
+
+    for (const rule of priorities) {
+      const match = voices.find(rule);
+      if (match) {
+        preferredVoice = match;
+        break;
+      }
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    loadSweetLatinaVoice();
+    window.speechSynthesis.onvoiceschanged = loadSweetLatinaVoice;
+  }
+
+  function speakText(text, onEndCallback) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    loadSweetLatinaVoice();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = (preferredVoice && preferredVoice.lang) ? preferredVoice.lang : 'es-CO';
+    if (preferredVoice) utterance.voice = preferredVoice;
+    // Tono cálido, dulce y pausado
+    utterance.pitch = 1.12;
+    utterance.rate = 0.93;
+
+    if (onEndCallback) {
+      utterance.onend = onEndCallback;
+      utterance.onerror = onEndCallback;
+    }
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleReadAll() {
+    const btn = document.getElementById('btnReadAll');
+    if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+      btn.classList.remove('speaking');
+      btn.innerHTML = '🔊 Escuchar guía';
+      return;
+    }
+
+    btn.classList.add('speaking');
+    btn.innerHTML = '⏹ Detener voz';
+
+    const fullText = [
+      'Interactividad Cinco. Mi Mapa Personal.',
+      'Explorar mi historia, comprender su impacto y elegir hoy lo que me cuida y me impulsa.',
+      'Pregunta uno: ¿Qué experiencia de mi historia quisiera comprender mejor?',
+      'Pregunta dos: ¿Cómo ha influido en mis relaciones o decisiones?',
+      'Pregunta tres: ¿Qué necesito hoy para cuidarme mejor?',
+      'Pregunta cuatro: ¿Qué puedo comenzar a hacer de manera diferente?',
+      'Señala las experiencias que deseas explorar.',
+      'Conocer mi historia me da claridad para elegir nuevas posibilidades.'
+    ].join(' ');
+
+    speakText(fullText, () => {
+      btn.classList.remove('speaking');
+      btn.innerHTML = '🔊 Escuchar guía';
+    });
+  }
+
+  function spinCompass(targetAngle) {
+    const needle = document.getElementById('compassNeedle');
+    if (typeof targetAngle === 'number') {
+      compassAngle = targetAngle;
+    } else {
+      compassAngle += 75 + Math.floor(Math.random() * 140);
+    }
+    needle.style.transform = `rotate(${compassAngle}deg)`;
+  }
+
+  function handleInput(qNum) {
+    spinCompass(qNum * 65);
+    updateProgress();
+    saveState();
+  }
+
+  function handleNotebookWrite() {
+    const section = document.getElementById('notebookSection');
+    section.classList.add('writing');
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(() => {
+      section.classList.remove('writing');
+    }, 850);
+    saveState();
+  }
+
+  function toggleChip(chip) {
+    chip.classList.toggle('active');
+    handleNotebookWrite();
+  }
+
+  function updateProgress() {
+    let answered = 0;
+    for (let i = 1; i <= 4; i++) {
+      if (document.getElementById('q' + i).value.trim().length > 0) {
+        answered++;
+      }
+    }
+    document.getElementById('progressText').textContent = `Rumbo explorado: ${answered} de 4`;
+    document.getElementById('progressFill').style.width = `${(answered / 4) * 100}%`;
+  }
+
+  function saveState() {
+    const activeChips = Array.from(document.querySelectorAll('.exp-chip.active')).map(c => c.dataset.exp);
+    const data = {
+      q1: document.getElementById('q1').value,
+      q2: document.getElementById('q2').value,
+      q3: document.getElementById('q3').value,
+      q4: document.getElementById('q4').value,
+      notes: document.getElementById('notesLines').value,
+      chips: activeChips
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    const status = document.getElementById('saveStatus');
+    status.textContent = '✓ Guardado automáticamente';
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (data.q1) document.getElementById('q1').value = data.q1;
+      if (data.q2) document.getElementById('q2').value = data.q2;
+      if (data.q3) document.getElementById('q3').value = data.q3;
+      if (data.q4) document.getElementById('q4').value = data.q4;
+      if (data.notes) document.getElementById('notesLines').value = data.notes;
+      if (Array.isArray(data.chips)) {
+        document.querySelectorAll('.exp-chip').forEach(chip => {
+          if (data.chips.includes(chip.dataset.exp)) {
+            chip.classList.add('active');
+          }
+        });
+      }
+      updateProgress();
+    } catch (e) {}
+  }
+
+  function clearMap() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    for (let i = 1; i <= 4; i++) {
+      document.getElementById('q' + i).value = '';
+    }
+    document.getElementById('notesLines').value = '';
+    document.querySelectorAll('.exp-chip').forEach(c => c.classList.remove('active'));
+    localStorage.removeItem(STORAGE_KEY);
+    updateProgress();
+    spinCompass(0);
+    document.getElementById('saveStatus').textContent = 'Mapa reiniciado.';
+  }
+
+  loadState();
+</script>
+</body>
+</html>
